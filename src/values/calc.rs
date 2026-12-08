@@ -412,7 +412,13 @@ impl<
       MathFunctionName::Calc => {
         let calc = input.parse_nested_block(|input| Calc::parse_sum(input, parse_ident))?;
         match calc {
-          Calc::Value(_) | Calc::Number(_) => Ok(calc),
+          // A top-level calculation that is NaN is censored to zero.
+          // https://www.w3.org/TR/css-values-4/#calc-ieee
+          Calc::Value(v) => {
+            let censored = v.try_map(|n| if n.is_nan() { 0.0 } else { n });
+            Ok(Calc::Value(censored.map_or(v, Box::new)))
+          }
+          Calc::Number(n) => Ok(Calc::Number(if n.is_nan() { 0.0 } else { n })),
           _ => Ok(Calc::Function(Box::new(MathFunction::Calc(calc)))),
         }
       }

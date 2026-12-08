@@ -9120,6 +9120,27 @@ mod tests {
   }
 
   #[test]
+  fn test_calc_nan_is_censored_to_zero() {
+    // A top-level calculation that is NaN computes to zero.
+    // https://www.w3.org/TR/css-values-4/#calc-ieee
+    minify_test(".foo { margin-left: calc(NaN * 1px) }", ".foo{margin-left:0}");
+    minify_test(".foo { margin-left: calc(NaN * 1em) }", ".foo{margin-left:0}");
+    minify_test(".foo { margin-left: calc(1px * NaN) }", ".foo{margin-left:0}");
+    minify_test(".foo { rotate: calc(NaN * 1deg) }", ".foo{rotate:0deg}");
+    minify_test(".foo { opacity: calc(NaN) }", ".foo{opacity:0}");
+    minify_test(
+      "@media (min-width: calc(NaN * 1px)) { .foo { color: red } }",
+      "@media (width>=0){.foo{color:red}}",
+    );
+    minify_test(
+      "@container (min-width: calc(NaN * 1px)) { .foo { color: red } }",
+      "@container (width>=0){.foo{color:red}}",
+    );
+    // Other values are untouched.
+    minify_test(".foo { margin-left: calc(2 * 1px) }", ".foo{margin-left:2px}");
+  }
+
+  #[test]
   fn test_calc_nested_var_parse_time() {
     // Each nesting level used to be parsed twice when a var() made the math
     // function fail to parse, so parsing time doubled with every level.
